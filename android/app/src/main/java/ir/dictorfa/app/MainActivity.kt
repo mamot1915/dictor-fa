@@ -246,14 +246,23 @@ class MainActivity : Activity() {
         }
     }
 
+    /** Copies a model out of the APK itself (works even if AssetManager cannot see it). */
     private fun copyAsset(name: String, dir: File): File {
         val out = File(dir, name)
         val done = File(dir, "$name.ok")
         if (out.exists() && done.exists()) return out
         done.delete()
         val tmp = File(dir, "$name.part")
-        assets.open(name, android.content.res.AssetManager.ACCESS_STREAMING).use { i ->
-            FileOutputStream(tmp).use { o -> i.copyTo(o, 1 shl 16) }
+        java.util.zip.ZipFile(applicationInfo.sourceDir).use { zip ->
+            val stem = name.removeSuffix(".gz")
+            val entry = zip.getEntry("assets/$name")
+                ?: zip.entries().asSequence().firstOrNull { it.name.contains(stem) }
+                ?: throw java.io.FileNotFoundException(
+                    "$name not in APK. Files: " + zip.entries().asSequence()
+                        .map { it.name }.filter { !it.startsWith("res/") && !it.startsWith("META-INF") }
+                        .take(12).joinToString(", ")
+                )
+            zip.getInputStream(entry).use { i -> FileOutputStream(tmp).use { o -> i.copyTo(o, 1 shl 16) } }
         }
         out.delete()
         if (!tmp.renameTo(out)) throw java.io.IOException("rename failed: $name")
