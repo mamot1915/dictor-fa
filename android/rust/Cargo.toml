@@ -1,0 +1,30 @@
+[package]
+name = "dictor-android"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-or-later"
+description = "Android JNI bridge for Dictor-FA (tinyasr en-fa + Silero VAD)"
+
+[lib]
+name = "dictor_android"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "../../vendor/tinyasr" }
+jni = "0.21.1"
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+symphonia = { version = "0.6.1", default-features = false, features = ["aac", "aiff", "alac", "caf", "flac", "isomp4", "mkv", "mp3", "ogg", "pcm", "vorbis", "wav"] }
+symphonia-opus = "0.1.1"
+
+[features]
+default = ["jni-bridge"]
+jni-bridge = []
+
+[workspace]
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "unwind"
+strip = true
