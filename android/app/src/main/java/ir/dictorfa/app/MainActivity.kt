@@ -172,7 +172,7 @@ class MainActivity : Activity() {
         root.addView(srtBox)
 
         val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        fileButton = styled(Button(this).apply { text = "فایل صوتی…" })
+        fileButton = styled(Button(this).apply { text = "فایل صوتی" })
         fileButton.setOnClickListener { pickFile() }
         cancelButton = styled(Button(this).apply { text = "لغو" })
         cancelButton.visibility = View.GONE
@@ -240,19 +240,24 @@ class MainActivity : Activity() {
                     } else status.text = "خطا در بارگذاری مدل: $msg"
                     setEnabledState()
                 }
-            } catch (e: Exception) {
-                ui.post { status.text = "خطا در بارگذاری مدل: ${e.message}" }
+            } catch (e: Throwable) {
+                ui.post { status.text = "خطا در بارگذاری مدل: ${e.javaClass.simpleName}: ${e.message}" }
             }
         }
     }
 
     private fun copyAsset(name: String, dir: File): File {
         val out = File(dir, name)
-        val size = assets.openFd(name).use { it.length }
-        if (out.exists() && out.length() == size) return out
+        val done = File(dir, "$name.ok")
+        if (out.exists() && done.exists()) return out
+        done.delete()
         val tmp = File(dir, "$name.part")
-        assets.open(name).use { i -> FileOutputStream(tmp).use { o -> i.copyTo(o, 1 shl 16) } }
-        tmp.renameTo(out)
+        assets.open(name, android.content.res.AssetManager.ACCESS_STREAMING).use { i ->
+            FileOutputStream(tmp).use { o -> i.copyTo(o, 1 shl 16) }
+        }
+        out.delete()
+        if (!tmp.renameTo(out)) throw java.io.IOException("rename failed: $name")
+        done.writeText("1")
         return out
     }
 
